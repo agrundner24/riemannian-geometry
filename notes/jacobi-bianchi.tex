@@ -225,14 +225,15 @@ I'm Arthur. I studied maths at LMU, including Kotschick's Riemannian geometry co
 like to help get Riemannian geometry into Mathlib. I've been reading your ricci-flow-blueprint
 and your PR \#45069 on the Riemann curvature.
 
-One thing I noticed: in \texttt{RicciFlowBlueprint/Curvature.lean}, \texttt{bianchi\_first}
-goes through \texttt{bianchi\_first\_of\_mdiff}, which uses your
-\texttt{jacobi\_mlieBracket\_apply}, the cyclic Jacobi identity for \texttt{mlieBracket}. Mathlib
-doesn't have it; it only has the Leibniz form. I've prepared a
-small PR for it, in Mathlib's generality (any field $\Bk$, a version within sets, and no
-differentiability hypothesis on the inner bracket). It uses a new lemma
-$[V,-W] = -[V,W]$, which holds with no hypotheses. Would it help if I opened it, so that a
-first Bianchi PR could build on \#45069 and on it?
+As your docstring in \texttt{RicciFlowBlueprint/Curvature.lean} says, Mathlib only has the
+Leibniz form of the Jacobi identity, so \texttt{bianchi\_first} would need the cyclic form
+upstreamed first. I've prepared that as a small Mathlib PR. It differs from your
+\texttt{jacobi\_mlieBracket\_apply} in two ways. First, it drops the hypothesis \texttt{hZX}: instead
+of pulling out $-1$ with \texttt{mlieBracket\_const\_smul\_right}, it uses a new lemma
+$[V,-W] = -[V,W]$, which needs no differentiability at all. Second, it is stated in Mathlib's
+generality (any field $\Bk$ with \texttt{minSmoothness}, plus a version within sets), with
+exactly the hypotheses of Mathlib's Leibniz identity. Would it help if I opened it, so that
+a first Bianchi PR could build on \#45069 and on it?
 
 More generally, I'd be happy to split the follow-ups with you (Bianchi, the curvature
 symmetries, sectional curvature, Ricci), and to review \#45069 if that's useful. Are there design
