@@ -1,0 +1,208 @@
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{Smooth dependence of ODE solutions\\ on initial conditions\\[0.3em]
+\large A proposal for Mathlib}
+\author{Arthur Grundner}
+\date{Draft, 1 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Mathlib can solve ODEs locally and knows that the solution is Lipschitz in the initial
+condition. It does not know that the solution is $C^k$ in the initial condition when the vector
+field is $C^k$. This one theorem stands between Mathlib and the smoothness of the Riemannian
+exponential map, and through it normal coordinates, the Gauss lemma, Hopf--Rinow and
+Cartan--Hadamard. The open PR~\pr{37932} on the Lie group exponential currently assumes it as an
+axiom. This note states the theorems, records what Mathlib already has, outlines a proof that
+reuses Mathlib's Grönwall machinery, and proposes a split into PRs.
+\end{abstract}
+
+\section{Motivation}
+
+\begin{itemize}[nosep]
+\item \textbf{Riemannian geometry.} Geodesics are integral curves of the geodesic vector field on
+  $TM$, so $\exp_p(v) = \pi(\varphi(1,v))$ with $\varphi$ its flow. Smoothness of $\exp_p$,
+  and $D\exp_p(0) = \mathrm{id}$ making it a local diffeomorphism, are what normal coordinates, the
+  Gauss lemma, Hopf--Rinow, Jacobi fields as $D\exp$ and Cartan--Hadamard all start from.
+  Geodesics as integral curves are developed in the umbrella draft~\pr{36036} (Rothgang, Massot,
+  Macbeth) and in the ricci-flow-blueprint.
+\item \textbf{Lie groups.} \pr{37932}/\pr{40038} prove that the Lie group exponential is smooth
+  \emph{assuming} an axiom \decl{contMDiff\_flow}, ``smooth dependence of ODE solutions on
+  parameters (Lee, Theorem~9.12), which is currently missing from Mathlib''.
+\item \textbf{Dynamical systems}: flows of smooth vector fields are smooth.
+\end{itemize}
+
+\section{What Mathlib has (master, 1 December 2026)}
+
+\begin{itemize}[nosep]
+\item \decl{IsPicardLindelof f t₀ x₀ a r L K}: hypotheses of the Picard--Lindelöf theorem for a
+  time-dependent field $f\colon\mathbb R\to E\to E$ (file \texttt{Analysis/ODE/PicardLindelof}).
+\item \decl{IsPicardLindelof.exists\_forall\_mem\_closedBall\_eq\_hasDerivWithinAt\_lipschitzOnWith}:
+  a local flow $\alpha\colon E\to\mathbb R\to E$, \emph{Lipschitz} in the initial point (from
+  \pr{26392}).
+\item \decl{…\_continuousOn}: the local flow is continuous on $\overline B(x_0,r)\times[t_{\min},t_{\max}]$.
+\item \decl{IsPicardLindelof.of\_contDiffAt\_one} and
+  \decl{ContDiffAt.exists\_eventually\_eq\_hasDerivAt}: a $C^1$ field has a local flow.
+\item \decl{contDiffOn\_enat\_Icc\_of\_hasDerivWithinAt}: solutions are $C^k$ \emph{in time} if
+  $f$ is $C^k$.
+\item Grönwall: \decl{norm\_le\_gronwallBound\_of\_norm\_deriv\_right\_le},
+  \decl{dist\_le\_of\_trajectories\_ODE}; uniqueness: \decl{ODE\_solution\_unique} and variants.
+\item On manifolds (\texttt{Geometry/Manifold/IntegralCurve}): existence and uniqueness of integral
+  curves, and global integral curves under a uniform time bound.
+\end{itemize}
+
+\paragraph{Missing.} Differentiability, let alone $C^k$, of the flow in the initial point; the
+variational equation; maximal flows and openness of the flow domain (in progress in
+\pr{26413}); smoothness of flows on manifolds.
+
+\section{The theorems}
+
+\paragraph{Setting.} $E$ is a real Banach space, $U\subseteq E$ is open, and
+$f\colon U\to E$ is of class $C^k$ with $1\le k\le\infty$. Time-dependent fields and parameters
+reduce to this case: append $t'=1$, respectively $\lambda'=0$, to the system. For $x\in U$ let
+$t\mapsto\varphi(t,x)$ be the maximal solution of $\dot\gamma = f(\gamma)$, $\gamma(0)=x$,
+defined on an open interval $J(x)\ni 0$. The \emph{flow domain} is
+$\mathcal D = \{(t,x) : x\in U,\ t\in J(x)\}$.
+
+\begin{theorem}[$C^1$ dependence; variational equation]\label{thm:C1}
+Let $f$ be $C^1$ and $x_0\in U$. There are $\varepsilon,r>0$ such that the local flow
+$\varphi\colon(-\varepsilon,\varepsilon)\times B(x_0,r)\to U$ is $C^1$. Moreover,
+$\Phi(t) := D_x\varphi(t,x)\in L(E,E)$ is the unique solution of the \emph{variational equation}
+\[
+  \dot\Phi(t) = Df\bigl(\varphi(t,x)\bigr)\circ\Phi(t), \qquad \Phi(0) = \mathrm{id}_E ,
+\]
+and $\partial_t\varphi(t,x) = f(\varphi(t,x))$.
+\end{theorem}
+
+\begin{theorem}[$C^k$ dependence]\label{thm:Ck}
+If $f$ is $C^k$, the local flow of Theorem~\ref{thm:C1} is $C^k$ on
+$(-\varepsilon,\varepsilon)\times B(x_0,r)$.
+\end{theorem}
+
+\begin{theorem}[maximal flow; Lee, Thm.~9.12]\label{thm:maximal}
+If $f$ is $C^k$, the flow domain $\mathcal D$ is open in $\mathbb R\times E$ and
+$\varphi\colon\mathcal D\to U$ is $C^k$.
+\end{theorem}
+
+\begin{theorem}[flows on manifolds]\label{thm:mfd}
+Let $M$ be a boundaryless manifold of class $C^{k+1}$ and $X$ a $C^k$ vector field, $k\ge1$.
+The maximal flow domain of $X$ is open in $\mathbb R\times M$, and the flow is $C^k$ on it.
+\end{theorem}
+
+\begin{corollary}\label{cor:exp}
+For a $C^{k+1}$ connection, the exponential map $\exp_p$ is defined and $C^k$ on an open
+neighbourhood of $0\in T_pM$, with $D\exp_p(0)=\mathrm{id}$. Hence it is a $C^k$ diffeomorphism
+near $0$ by the inverse function theorem. For a Lie group, $\exp\colon\mathfrak g\to G$ is smooth,
+which removes the axiom of~\pr{37932}.
+\end{corollary}
+
+\section{Proof strategy}
+
+The classical proof (Hartman, Ch.~V; Lang; Lee, Thm.~9.12; Amann, §9) fits Mathlib's existing
+tools.
+
+\begin{enumerate}[label=\textbf{Step \arabic*.},leftmargin=*]
+\item \textbf{Candidate derivative.} Fix $x$. The variational equation is \emph{linear} in
+  $\Phi$ with continuous coefficient $A(t) = Df(\varphi(t,x))$, so it has a unique solution on the
+  whole time interval. This needs global existence for linear ODEs with continuous coefficients,
+  which is not in Mathlib in this form. Picard--Lindelöf only gives short times without a
+  continuation argument. The ricci-flow-blueprint (\texttt{LinearODE.lean}) has exactly this, via
+  the Dyson series, with no smallness hypothesis.
+\item \textbf{Remainder estimate.} Let $\rho(t) = \varphi(t,x+h) - \varphi(t,x) - \Phi(t)h$.
+  Then $\dot\rho = Df(\varphi(t,x))\,\rho + R(t)$ with
+  \[ R(t) = f(\varphi(t,x+h)) - f(\varphi(t,x)) - Df(\varphi(t,x))\bigl(\varphi(t,x+h)-\varphi(t,x)\bigr). \]
+  Since $Df$ is uniformly continuous on a compact neighbourhood of the trajectory, the mean value
+  inequality gives $\|R(t)\|\le\eta(\|h\|)\,\|\varphi(t,x+h)-\varphi(t,x)\|$ with $\eta(s)\to0$.
+  The Lipschitz bound already in Mathlib turns this into $\|R(t)\|\le\eta(\|h\|)L'\|h\|$.
+  Grönwall gives $\|\rho(t)\|\le C\,\eta(\|h\|)\,\|h\| = o(\|h\|)$, uniformly in $t$.
+  So $D_x\varphi(t,x) = \Phi(t)$.
+\item \textbf{Continuity of $D_x\varphi$ in $(t,x)$.} The solution of a linear ODE depends
+  continuously on its coefficient (Grönwall again), and $x\mapsto Df(\varphi(\cdot,x))$ is
+  continuous.
+\item \textbf{Joint $C^1$.} $\partial_t\varphi = f\circ\varphi$ and $\partial_x\varphi$ are
+  continuous in $(t,x)$, hence $\varphi$ is $C^1$. Mathlib's criterion that continuous partial
+  derivatives imply $C^1$ needs to be located or added.
+\item \textbf{Induction to $C^k$.} The pair $(\varphi,\Phi)$ is the flow of the system on
+  $E\times L(E,E)$ with field
+  \[ F(y,A) = \bigl(f(y),\,Df(y)\circ A\bigr), \]
+  started at $A=\mathrm{id}$. If $f$ is $C^{k}$ then $F$ is $C^{k-1}$, so by induction $\Phi$ is
+  $C^{k-1}$. Then $D\varphi = (f\circ\varphi,\Phi)$ is $C^{k-1}$, i.e.\ $\varphi$ is $C^k$
+  (\decl{contDiff\_succ\_iff\_fderiv}). $C^\infty$ follows from all finite $k$.
+\end{enumerate}
+
+\begin{remark}[alternative]
+One can instead apply the implicit function theorem to
+$\Psi(x,\gamma) = \gamma - x - \int_0^{\cdot} f\circ\gamma$ on $E\times C([-\varepsilon,\varepsilon],E)$.
+That needs smoothness of the superposition operator $\gamma\mapsto f\circ\gamma$ on spaces of
+continuous functions, which Mathlib also lacks. It is probably more work overall.
+\end{remark}
+
+\begin{remark}[analytic case]
+For $f$ analytic, the flow is analytic. This is out of scope for a first version.
+\end{remark}
+
+\section{Lean shape (sketch, not compiled)}
+
+\begin{lean}
+/-- The flow of a `C^k` vector field is `C^k` near `(t₀, x₀)`. -/
+theorem ContDiffAt.exists_contDiffOn_flow {k : ℕ∞} (hk : 1 ≤ k)
+    {f : E → E} {x₀ : E} (hf : ContDiffAt ℝ k f x₀) (t₀ : ℝ) :
+    ∃ r > 0, ∃ ε > 0, ∃ φ : E → ℝ → E,
+      (∀ x ∈ ball x₀ r, φ x t₀ = x ∧
+        ∀ t ∈ Ioo (t₀ - ε) (t₀ + ε), HasDerivAt (φ x) (f (φ x t)) t) ∧
+      ContDiffOn ℝ k (Function.uncurry φ) (ball x₀ r ×ˢ Ioo (t₀ - ε) (t₀ + ε))
+
+/-- The derivative in the initial point solves the variational equation. -/
+theorem hasFDerivAt_flow_of_variational ... :
+    HasFDerivAt (φ · t) (Φ t) x
+\end{lean}
+
+\section{Proposed split into PRs}
+
+\begin{enumerate}[nosep]
+\item Linear ODEs $\dot\Phi = A(t)\Phi$ with $A$ continuous: existence on the whole interval,
+  uniqueness, continuous dependence on $A$ (Step~1, 3).
+\item Uniform first-order remainder estimate for $C^1$ maps on compact sets, if not already
+  present (Step~2).
+\item Theorem~\ref{thm:C1}: differentiability of the local flow and the variational equation
+  (Steps~2--4).
+\item Theorem~\ref{thm:Ck} by induction (Step~5).
+\item Theorem~\ref{thm:maximal} on top of maximal solutions (after \pr{26413}).
+\item Theorem~\ref{thm:mfd} on manifolds, via charts and uniqueness of integral curves.
+\item Corollary~\ref{cor:exp}: smoothness of $\exp_p$ (with the geodesics work of \pr{36036}), and
+  replacing the axiom in \pr{37932}.
+\end{enumerate}
+
+\section{Open questions for the community}
+
+\begin{itemize}[nosep]
+\item Is anyone already working on this? Natural people to ask: the authors of Mathlib's ODE and
+  integral-curve files, of \pr{26392} and \pr{26413}, of \pr{37932}, and of \pr{36036}.
+\item Preferred interface: local flows in the style of \decl{exists\_eventually\_eq\_hasDerivAt},
+  or a bundled (maximal) flow structure?
+\item Should the linear-ODE file (step~1) be a general \texttt{Analysis/ODE/Linear} development?
+\end{itemize}
+
+\appendix
+\section{Draft Zulip post}
+
+\begin{draftmsg}
+\textbf{Stream:} \#analysis (or \#differential geometry)\quad
+\textbf{Topic:} smooth dependence of ODE solutions on initial conditions
+
+Hi all, I'm new here (maths at LMU, interested in Riemannian geometry). As far as I can tell,
+Mathlib has local flows that are Lipschitz in the initial condition
+(\texttt{exists\_forall\_mem\_closedBall\_eq\_hasDerivWithinAt\_lipschitzOnWith}), but not that
+the flow of a $C^k$ vector field is $C^k$ (Lee, Thm.~9.12). \#37932 assumes it as an axiom, and
+it is also what's needed for smoothness of the Riemannian exponential map (normal coordinates,
+Gauss lemma, Hopf--Rinow).
+
+Is anyone working on this? If not, I'd like to try, along the classical route: linear
+variational equation, Grönwall for the remainder, then induction on $k$ via the augmented
+system. A short note with statements and a proposed PR split is attached. Feedback on the
+interface (local flow vs.\ a bundled maximal flow) would be very welcome.
+\end{draftmsg}
+
+\end{document}

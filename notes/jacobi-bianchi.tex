@@ -1,0 +1,245 @@
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{Lie brackets, the Jacobi identity\\ and the first Bianchi identity\\[0.3em]
+\large A proposed sequence of Mathlib pull requests}
+\author{Arthur Grundner}
+\date{Draft, 1 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Mathlib proves the Jacobi identity for Lie brackets of vector fields on manifolds only in its
+Leibniz form. The first Bianchi identity, the next natural result after the definition of the
+Riemann curvature (open PR~\pr{45069}), needs the cyclic form. This note states what a small
+first PR would add (negation lemmas and the cyclic Jacobi identity), recalls what~\pr{45069}
+provides, and states the first Bianchi identity as the follow-up that builds on both.
+\end{abstract}
+
+\section{Setting and notation}
+
+Throughout, $\Bk$ is a nontrivially normed field, $E$ a normed $\Bk$-vector space,
+$I\colon H\to E$ a model with corners and $M$ a manifold modelled on $I$ (Mathlib's
+\decl{ChartedSpace H M} together with \decl{IsManifold I n M}). A \emph{vector field} is a
+dependent function $V\colon \prod_{x\in M} T_xM$; no regularity is built in. Regularity is
+expressed by hypotheses such as \decl{CMDiffAt n (T\% V) x}, meaning that $x\mapsto (x,V(x))$
+is $C^n$ at $x$ as a map into the tangent bundle.
+
+For vector fields $V,W$, a set $s\subseteq M$ and $x\in M$, Mathlib defines the Lie bracket
+within $s$, \decl{mlieBracketWithin I V W s x}, by pulling $V$ and $W$ back to the model space
+along the extended chart at $x$, taking the vector-space bracket there,
+\[
+  [V,W]_s(x) \;=\; D_sW(x)\,V(x) \;-\; D_sV(x)\,W(x),
+\]
+and pushing the result back. The bracket on all of $M$ is \decl{mlieBracket I V W x}, the case
+$s = M$. Smoothness hypotheses are stated with
+$\mathrm{minSmoothness}(\Bk,n)$, which is $n$ when $\Bk$ is $\mathbb R$ or $\mathbb C$ and
+$\omega$ (analytic) otherwise.
+
+\paragraph{Already in Mathlib.}
+\begin{itemize}[nosep]
+\item \decl{mlieBracket\_swap}: $[V,W] = -[W,V]$, as vector fields, with no hypotheses.
+\item \decl{mlieBracket\_const\_smul\_right}: $[V,cW](x) = c\,[V,W](x)$ if $W$ is differentiable at~$x$.
+\item \decl{leibniz\_identity\_mlieBracket\_apply}: if $M$ is
+  $C^{\mathrm{minSmoothness}(\Bk,3)}$, $E$ is complete and $U,V,W$ are
+  $C^{\mathrm{minSmoothness}(\Bk,2)}$ at $x$, then
+  \[ [U,[V,W]](x) = [[U,V],W](x) + [V,[U,W]](x). \]
+  There is also a version within a set.
+\end{itemize}
+
+\section{PR 1: negation and the cyclic Jacobi identity}
+
+Everything in this section is written in \texttt{riemannian-geometry}, file
+\texttt{RiemannianGeometry/Mathlib/Geometry/Manifold/VectorField/LieBracket.lean}.
+It compiles against Mathlib \texttt{v4.37.0-rc1} with no \texttt{sorry}, and \texttt{lake build
+--wfail} passes with Mathlib's standard linter set enabled.
+
+\subsection{Negation}
+
+\begin{lemma}[vector spaces]\label{lem:neg-vs}
+Let $V,W\colon E\to E$, $s\subseteq E$ and $x\in E$, and assume $s$ is uniquely differentiable
+at~$x$. Then
+\[
+  [V,-W]_s(x) = -[V,W]_s(x), \qquad [-V,W]_s(x) = -[V,W]_s(x).
+\]
+On $s=E$ no hypothesis is needed.
+\end{lemma}
+
+\begin{proof}
+By definition $[V,-W]_s(x) = D_s(-W)(x)\,V(x) - D_sV(x)\,(-W(x))$. Unique differentiability
+gives $D_s(-W)(x) = -D_sW(x)$ (Mathlib's \decl{fderivWithin\_neg}), and $D_sV(x)$ is linear.
+The left-slot statement follows from the right-slot one and antisymmetry.
+\end{proof}
+
+\begin{remark}
+The hypothesis is needed. Without unique differentiability, $D_s$ is a \emph{choice} of
+derivative, and the choices for $W$ and $-W$ need not be related.
+\end{remark}
+
+\begin{lemma}[manifolds]\label{lem:neg-mfd}
+Let $V,W$ be vector fields on $M$, and let $s\subseteq M$ be uniquely $I$-differentiable at~$x$.
+Then $[V,-W]_s(x) = -[V,W]_s(x)$ and $[-V,W]_s(x) = -[V,W]_s(x)$. In particular, on all of $M$,
+with no hypotheses at all,
+\[
+  [V,-W](x) = -[V,W](x), \qquad [-V,W](x) = -[V,W](x).
+\]
+\end{lemma}
+
+\begin{proof}
+Pullback along a chart commutes with negation (\decl{mpullbackWithin\_neg}). Apply
+Lemma~\ref{lem:neg-vs} in the chart; the push-forward is linear.
+\end{proof}
+
+\subsection{The cyclic Jacobi identity}
+
+\begin{theorem}[Jacobi identity]\label{thm:jacobi}
+Assume $M$ is $C^{\mathrm{minSmoothness}(\Bk,3)}$ and $E$ is complete, and let $U,V,W$ be vector
+fields that are $C^{\mathrm{minSmoothness}(\Bk,2)}$ at $x$. Then
+\[
+  [U,[V,W]](x) + [V,[W,U]](x) + [W,[U,V]](x) = 0 .
+\]
+The same holds within a set $s$ that is uniquely $I$-differentiable, with
+$x\in s\cap\overline{\operatorname{int} s}$ and $U,V,W$ of class
+$C^{\mathrm{minSmoothness}(\Bk,2)}$ within $s$ at $x$. If $U,V,W$ are
+$C^{\mathrm{minSmoothness}(\Bk,2)}$ everywhere, the identity holds as an identity of vector fields.
+\end{theorem}
+
+\begin{proof}
+By the Leibniz identity, $[U,[V,W]](x) = [[U,V],W](x) + [V,[U,W]](x)$. Antisymmetry at $x$
+gives $[[U,V],W](x) = -[W,[U,V]](x)$. As vector fields, $[U,W] = -[W,U]$, so
+Lemma~\ref{lem:neg-mfd} gives $[V,[U,W]](x) = -[V,[W,U]](x)$. Adding up gives the claim.
+\end{proof}
+
+\begin{remark}[comparison with the ricci-flow-blueprint version]
+The blueprint's \decl{jacobi\_mlieBracket\_apply} is stated over $\mathbb R$, on an analytic
+manifold, and assumes in addition that $[Z,X]$ is differentiable at~$x$. That assumption is
+needed there to pull the scalar $-1$ out of the bracket with
+\decl{mlieBracket\_const\_smul\_right}. Lemma~\ref{lem:neg-mfd} removes it, because negation
+needs no differentiability. Theorem~\ref{thm:jacobi} has exactly the hypotheses of Mathlib's
+Leibniz identity.
+\end{remark}
+
+\subsection{Lean statements}
+
+\begin{lean}
+lemma lieBracketWithin_neg_right (hs : UniqueDiffWithinAt 𝕜 s x) :
+    lieBracketWithin 𝕜 V (-W) s x = -lieBracketWithin 𝕜 V W s x
+lemma lieBracket_neg_right : lieBracket 𝕜 V (-W) x = -lieBracket 𝕜 V W x
+lemma mlieBracketWithin_neg_right (hs : UniqueMDiffAt[s] x) :
+    mlieBracketWithin I V (-W) s x = -mlieBracketWithin I V W s x
+lemma mlieBracket_neg_right : mlieBracket I V (-W) x = -mlieBracket I V W x
+-- and the four `_neg_left` versions
+
+variable [IsManifold I (minSmoothness 𝕜 3) M] [CompleteSpace E]
+
+theorem jacobi_mlieBracket_apply
+    (hU : CMDiffAt (minSmoothness 𝕜 2) (T% U) x)
+    (hV : CMDiffAt (minSmoothness 𝕜 2) (T% V) x)
+    (hW : CMDiffAt (minSmoothness 𝕜 2) (T% W) x) :
+    mlieBracket I U (mlieBracket I V W) x + mlieBracket I V (mlieBracket I W U) x
+      + mlieBracket I W (mlieBracket I U V) x = 0
+-- plus `jacobi_mlieBracketWithin_apply` and `jacobi_mlieBracket`
+\end{lean}
+
+\section{What PR \#45069 provides: the Riemann curvature}
+
+\begin{definition}[\pr{45069}, \decl{CovariantDerivative.curvature}]
+Let $M$ be $C^2$ and let $\nabla$ be a covariant derivative on $TM$ (a bundled
+\decl{CovariantDerivative I E (TangentSpace I)}). For vector fields $X,Y,Z$,
+\[
+  R(X,Y)Z \;=\; \nabla_X\nabla_YZ \;-\; \nabla_Y\nabla_XZ \;-\; \nabla_{[X,Y]}Z .
+\]
+In Lean, $(\nabla_X\sigma)(x)$ is written \decl{cov σ x (X x)}.
+\end{definition}
+
+This sign convention is the one in Kotschick's lecture notes, Petersen, Lee and the blueprint.
+It is opposite to do Carmo's. The PR proves:
+\begin{itemize}[nosep]
+\item \decl{curvature\_swap}, \decl{curvature\_self}: $R(X,Y)Z = -R(Y,X)Z$ and $R(X,X)Z = 0$.
+\item \decl{curvature\_smul\_left/snd}, \decl{curvature\_add\_left/snd}: $C^\infty(M)$-linearity in
+  $X$ and in $Y$ at $x$, under differentiability hypotheses at $x$.
+\item \decl{tensorialAt\_curvature\_fst/snd}: for a $C^1$ connection and a $C^2$ field $Z$,
+  $R(X,Y)Z(x)$ depends only on $X(x)$, respectively on $Y(x)$.
+\item \decl{mdifferentiableAt\_apply}: for a $C^1$ connection, $\nabla_X\sigma$ is differentiable at
+  $x$ if $\sigma$ is $C^2$ and $X$ is differentiable at $x$.
+\end{itemize}
+
+\section{PR 2 (proposed): the first Bianchi identity}
+
+\begin{theorem}[first Bianchi identity]\label{thm:bianchi}
+Let $\nabla$ be a torsion-free covariant derivative on $TM$ of class $C^1$, and let $X,Y,Z$ be
+$C^2$ vector fields. Then for every $x\in M$,
+\[
+  R(X,Y)Z(x) + R(Y,Z)X(x) + R(Z,X)Y(x) = 0 .
+\]
+\end{theorem}
+
+\begin{proof}
+Torsion-freeness says $\nabla_XY - \nabla_YX = [X,Y]$ for vector fields differentiable at the
+point (Mathlib's \decl{CovariantDerivative.torsion\_eq\_zero\_iff}). Expand the three curvature
+terms and group the six second-order terms by their outer derivative. Then the left-hand side is
+\[
+  \nabla_X[Y,Z] + \nabla_Y[Z,X] + \nabla_Z[X,Y]
+  \;-\;\nabla_{[X,Y]}Z - \nabla_{[Y,Z]}X - \nabla_{[Z,X]}Y .
+\]
+Here additivity of $\nabla$ in the section slot needs $\nabla_YZ$, $\nabla_ZY$, \dots{} to be
+differentiable at $x$ (\decl{mdifferentiableAt\_apply} from \pr{45069}). Using torsion-freeness
+once more, this equals $[X,[Y,Z]] + [Y,[Z,X]] + [Z,[X,Y]]$ at $x$. That vanishes by
+Theorem~\ref{thm:jacobi}. The brackets $[Y,Z]$ etc.\ are differentiable because the fields are
+$C^2$ (Mathlib's \decl{ContMDiffAt.mlieBracket\_vectorField}).
+\end{proof}
+
+\begin{remark}
+The blueprint proves Theorem~\ref{thm:bianchi} over $\mathbb R$
+(\decl{bianchi\_first}). With Theorem~\ref{thm:jacobi} it should go through over a general
+$\Bk$, with $C^2$ replaced by $C^{\mathrm{minSmoothness}(\Bk,2)}$ and $M$ of class
+$C^{\mathrm{minSmoothness}(\Bk,3)}$. This is to be checked when writing the PR.
+\end{remark}
+
+\section{Further follow-ups (Kotschick, §2)}
+
+Each item is a candidate PR. Its prerequisites are in brackets.
+\begin{enumerate}[nosep]
+\item $R(X,Y)Z(x)$ depends only on $Z(x)$: tensoriality in the third slot [local frames or
+  extension of tangent vectors].
+\item For a metric connection, $g(R(X,Y)Z,T) = -g(R(X,Y)T,Z)$ [\decl{IsMetricCompatible}].
+\item Pair symmetry $g(R(X,Y)Z,T) = g(R(Z,T)X,Y)$ [1st Bianchi, item 2].
+\item Sectional curvature $K(\sigma)$ of a plane $\sigma\subseteq T_xM$, independent of the basis
+  [items 1--3].
+\item $K\equiv K_0$ if and only if
+  $g(R(X,Y)Z,T) = -K_0\bigl(g(X,Z)g(Y,T) - g(Y,Z)g(X,T)\bigr)$ [item 4, polarisation].
+\item Ricci tensor $P(X,Y) = \operatorname{tr}(Z\mapsto R(Z,X)Y)$, its symmetry, the scalar
+  curvature, Einstein metrics [items 1--3].
+\end{enumerate}
+The blueprint proves all of these over $\mathbb R$, so the work is upstreaming, not new
+mathematics.
+
+\appendix
+\section{Draft email to Alex}
+
+\begin{draftmsg}
+Hi Alex,
+
+I'm Arthur. I studied maths at LMU, including Kotschick's Riemannian geometry course, and I'd
+like to help get Riemannian geometry into Mathlib. I've been reading your ricci-flow-blueprint
+and your PR \#45069 on the Riemann curvature.
+
+One thing I noticed: in \texttt{RicciFlowBlueprint/Curvature.lean}, \texttt{bianchi\_first}
+goes through \texttt{bianchi\_first\_of\_mdiff}, which uses your
+\texttt{jacobi\_mlieBracket\_apply}, the cyclic Jacobi identity for \texttt{mlieBracket}. Mathlib
+doesn't have it; it only has the Leibniz form. I've prepared a
+small PR for it, in Mathlib's generality (any field $\Bk$, a version within sets, and no
+differentiability hypothesis on the inner bracket). It uses a new lemma
+$[V,-W] = -[V,W]$, which holds with no hypotheses. Would it help if I opened it, so that a
+first Bianchi PR could build on \#45069 and on it?
+
+More generally, I'd be happy to split the follow-ups with you (Bianchi, the curvature
+symmetries, sectional curvature, Ricci), and to review \#45069 if that's useful. Are there design
+decisions you'd like me to keep in mind?
+
+Best,\\
+Arthur
+\end{draftmsg}
+
+\end{document}

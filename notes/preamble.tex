@@ -1,0 +1,31 @@
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{unicode-math}
+\setmathfont{latinmodern-math.otf}
+\directlua{luaotfload.add_fallback("leanfallback",
+  {"file:DejaVuSans.ttf:mode=harf;",
+   "file:STIXTwoMath-Regular.otf:mode=harf;"})}
+\setmonofont{DejaVuSansMono.ttf}[Scale=0.85, RawFeature={fallback=leanfallback}]
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+
+\DefineVerbatimEnvironment{lean}{Verbatim}{fontsize=\small,xleftmargin=1em,frame=leftline,framerule=0.6pt,rulecolor=\color{gray!60}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Bk}{\Bbbk}
+\newcommand{\Lie}[2]{[#1,#2]}
+\newcommand{\pr}[1]{\href{https://github.com/leanprover-community/mathlib4/pull/#1}{\##1}}
+\newcommand{\decl}[1]{\texttt{#1}}
+\newenvironment{draftmsg}{\begin{tcolorbox}[breakable,colback=gray!5,colframe=gray!50,title=Draft message]}{\end{tcolorbox}}

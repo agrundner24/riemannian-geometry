@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Builds with the Mathlib cache; `--wfail` turns warnings (including Mathlib's
+      # linters, enabled via `weak.linter.mathlibStandardSet` in lakefile.toml) into errors.
+      - uses: leanprover/lean-action@v1
+        with:
+          build-args: "--wfail"
+      - name: No sorry
+        run: |
+          if grep -rn --include='*.lean' -E '\bsorry\b' RiemannianGeometry; then
+            echo "::error::sorry found"; exit 1
+          fi
